@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unit Radar · Угадай юнита FAF</title>
+<link rel="stylesheet" href="style.css">
+<header><strong><b>◉</b> UNIT RADAR</strong><button id="help">?　Правила</button></header>
+<main>
+<section>
+<div class="radar"><i></i></div>
+<small id="round"></small>
+<h1>Угадай юнита<span>.</span></h1>
+<p>Выбирай юнитов FAF и сравнивай их с целью.</p>
+<div class="row"><button id="next" class="primary">⚄　Новый раунд</button><button id="share">Ссылка на раунд</button></div>
+</section>
+<div class="row settings"><label>По дате <input type="date" id="day"></label><label><input type="checkbox" id="nom"> Nomads</label><label><input type="checkbox" id="hard"> Сложный</label></div>
+<div id="play"><div class="search"><input id="query" placeholder="Название, тип или ID юнита" aria-label="Найти юнита" autocomplete="off"><div id="results"></div></div>
+<div class="row" id="quick"></div></div>
+<div id="win" role="status" hidden></div>
+<div class="row bar"><strong id="count"></strong><button id="give">Показать ответ</button></div>
+<div id="board"></div>
+<div class="row legend"><span>✓ Совпадение</span><em>≈ Близко</em><div>↑ У цели больше</div><div>↓ У цели меньше</div></div>
+<footer><a href="https://unitdb.faforever.com/#/" target="_blank" rel="noopener">FAF UnitDB · 3841</a><div id="pool"></div></footer>
+</main>
+<dialog><h2>Как играть</h2><p>Введи английское название, тип или ID и выбери юнита из списка. Попытки не ограничены.</p><p>Зелёный означает совпадение. Жёлтый — число отличается от цели максимум на 20% или уровень отличается на один. Стрелка показывает, куда двигаться. БК — командир, EXP — экспериментальный юнит.</p><p>В сложном режиме две характеристики скрыты до конца игры. Смена режима или состава фракций открывает отдельный раунд.</p><p>У каждой даты своя загадка Unit Radar. Новый раунд создаёт случайную игру. По ссылке друзья получат ту же цель.</p><button class="primary" id="closeHelp">Понятно</button></dialog>
+<script src="data.js"></script><script src="icons.js"></script><script src="game.js"></script></html>

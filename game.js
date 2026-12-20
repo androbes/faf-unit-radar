@@ -1,0 +1,184 @@
+const $=id=>document.getElementById(id)
+const labels=['Юнит','Фракция','Уровень','Тип','Масса','Энергия','Здоровье','Время стройки']
+const tech=['БК','T1','T2','T3','EXP']
+const date=()=>new Date().toISOString().slice(0,10)
+const fields=[1,3,4,5,6,7,8,9]
+const normalize=s=>s.toLowerCase().replace(/[^a-zа-я0-9]/g,'')
+function hash(s){
+ let h=2166136261
+ for(const c of s) h=Math.imul(h^c.charCodeAt(0),16777619)
+ return h>>>0
+}
+let code,key,pool,target,historyRows,revealed,hidden,active
+function start(){
+ const params=new URLSearchParams(location.hash.slice(1))
+ code=params.get('r')||date()
+ if(!/^(\d{4}-\d\d-\d\d|[A-Z0-9]{7})$/.test(code)) code=date()
+ $('day').value=code.includes('-')?code:''
+ $('nom').checked=params.has('n')
+ $('hard').checked=params.has('h')
+ pool=units.filter(u=>$('nom').checked||u[3]!=='Nomads')
+ key='unit-radar-1/'+code+Number($('nom').checked)+Number($('hard').checked)
+ target=pool[hash(key)%pool.length]
+ hidden=[3+hash(key+'a')%3,6+hash(key+'b')%4]
+ let state
+ try{state=JSON.parse(localStorage.getItem(key))}catch{}
+ historyRows=(state?.ids||[]).map(id=>pool.find(u=>u[0]===id)).filter(Boolean)
+ revealed=!!state?.revealed
+ $('round').textContent=($('day').value?'ДЕНЬ / ':'РАУНД / ')+code
+ $('pool').textContent=pool.length+' юнитов'
+ render()
+}
+function navigate(r){
+ location.hash='r='+r+($('nom').checked?'&n=1':'')+($('hard').checked?'&h=1':'')
+}
+function add(parent,tag,text,cls=''){
+ const el=document.createElement(tag)
+ el.textContent=text
+ el.className=cls
+ parent.append(el)
+ return el
+}
+function nameOf(u){return u[1]+' · '+tech[u[4]]+' '+u[3]}
+function render(){
+ const solved=historyRows.includes(target), done=solved||revealed
+ try{localStorage.setItem(key,JSON.stringify({ids:historyRows.map(u=>u[0]),revealed}))}catch{}
+ $('query').value=''
+ $('results').replaceChildren()
+ $('quick').replaceChildren()
+ for(const u of pool.filter(u=>!historyRows.includes(u)&&u[1]!==u[2]).sort((a,b)=>hash(key+a[0])-hash(key+b[0])).slice(0,4)){
+  const btn=add($('quick'),'button',u[1])
+  btn.title=nameOf(u)
+  btn.onclick=()=>guess(u)
+ }
+ $('play').hidden=done
+ $('give').hidden=done
+ $('win').hidden=!done
+ $('win').textContent=(solved?'Цель найдена! ':'Ответ — ')+nameOf(target)+' · '+target[2]+' ('+target[0]+')'
+ $('count').textContent='Попытки · '+historyRows.length
+ const board=$('board')
+ board.replaceChildren()
+ const head=add(board,'div','','grid head')
+ labels.forEach(label=>add(head,'div',label))
+ for(const u of historyRows.length?historyRows:[null]){
+  const row=add(board,'div','','grid')
+  fields.forEach((f,i)=>{
+   let val='?',cls='unknown'
+   if(u&&(!i||done||!$('hard').checked||!hidden.includes(f))){
+    const a=u[f],b=target[f],num=typeof a==='number'
+    const match=i?a===b:u[0]===target[0]
+    const near=num&&Math.abs(a-b)<=(f===4?1:b*.2)
+    cls=match?'yes':near?'near':''
+    val=f===4?tech[a]:num?a.toLocaleString('ru'):a
+    val+=match?' ✓':num?a<b?' ↑':' ↓':''
+    if(!i) val+='\n'+u[0]
+   }
+   const cell=add(row,'div',u&&!i?'':val,cls)
+   cell.dataset.label=labels[i]
+   if(u&&!i){
+    addIcon(cell,u)
+    add(cell,'span',val,'unit-name')
+   }
+  })
+ }
+}
+function guess(u){
+ if(!u||revealed||historyRows.includes(target)||historyRows.includes(u))return
+ historyRows.unshift(u)
+ render()
+}
+const silhouettes={
+ fighter:'M24 4L28 12L29 19L43 31V35L28 30L29 36L34 40H14L19 36L20 30L5 35V31L19 19L20 12Z',
+ bomber:'M24 7L42 27V36L31 31L24 37L17 31L6 36V27Z',
+ transport:'M20 9H28L30 16V31H18V16ZM7 13H14V32H7ZM34 13H41V32H34ZM10 18H38V24H10ZM15 34H33V38H15Z',
+ boat:'M4 27H44L35 36H11ZM12 25V20H21V13H28V20H36V25ZM24 8H26V14H24ZM30 18L41 15V18L30 21Z',
+ sub:'M5 26Q8 21 17 21H20V15H27L30 21Q39 21 44 26Q40 32 31 32H15L6 35L8 29ZM23 15V10H30V12H25V15Z',
+ factory:'M6 36V18L18 12V19L30 12V19H34V8H40V36H32V25H15V36ZM17 28H30V31H17ZM17 33H30V36H17Z',
+ energy:'M26 4L10 26H21L18 41L38 17H26Z',
+ radar:'M8 11L35 28Q10 37 8 11ZM21 18L30 9L32 11L24 20ZM18 30H25L28 35H34V38H11V35H16Z',
+ shield:'M24 5L40 11L37 27L31 35L24 40L17 35L11 27L8 11ZM24 11L14 15L17 26L24 34L31 26L34 15Z',
+ mine:'M5 35L15 12H33L43 35H36L29 19H19L12 35ZM21 21H27V31L24 37L21 31Z',
+ bot:'M19 6H29V13H19ZM14 15H34L30 27H18ZM5 15H12V29H5ZM36 15H43V29H36ZM15 28H22V38H10V35H14ZM26 28H33L34 35H38V38H26Z',
+ missile:'M32 6L41 5L40 14L24 30L18 24ZM16 23L9 22L20 15L23 16ZM25 32L26 39L33 28L32 25ZM14 27L21 34L6 41Z',
+ artillery:'M5 29H37L33 37H9ZM12 27L16 18H26L31 27ZM23 19L40 6L43 10L27 23Z',
+ tank:'M5 27H42L37 36H10ZM7 25L13 19H32L39 25ZM16 17L19 11H28L31 17ZM28 12H44V15H28Z'
+}
+function picture(u){
+ const type=u[2], domain=u[5]
+ const kind=domain==='Авиация'? /Bomber/.test(type)?'bomber':/Transport|Gunship/.test(type)?'transport':'fighter':
+ domain==='Флот'? /Submar/.test(type)?'sub':'boat':
+ /Shield|Stealth/.test(type)?'shield':/Radar|Sonar|Omni/.test(type)?'radar':
+ /Power|Energy/.test(type)?'energy':/Mass/.test(type)?'mine':
+ /Missile|Launcher/.test(type)?'missile':/Artillery|Defense|Turret|Anti-Air/.test(type)?'artillery':
+ domain==='Постройка'?'factory':/Bot|Command|Engineer/.test(type)?'bot':'tank'
+ const color={UEF:'#73bcff',Cybran:'#ff8177',Aeon:'#91ed92',Seraphim:'#ffdc73',Nomads:'#ff9c54'}[u[3]]
+ const bars=Array.from({length:u[4]||5},(_,i)=>'<rect x="'+(4+i*8)+'" y="43" width="6" height="2"/>').join('')
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="'+color+'"><rect width="48" height="48" rx="8" fill="#0b1016"/><path fill-rule="evenodd" d="'+silhouettes[kind]+'"/>'+bars+'</svg>'
+ return 'data:image/svg+xml,'+encodeURIComponent(svg)
+}
+const colors={UEF:'#61b8ff',Cybran:'#ff625a',Aeon:'#50e679',Seraphim:'#ffc637'}
+const fallback=new Map(units.filter(u=>tiles[u[0]]===undefined).map(u=>[u[0],picture(u)]))
+function addIcon(parent,u){
+ const tile=tiles[u[0]]
+ if(tile===undefined){
+  const icon=add(parent,'img','','unit-icon')
+  icon.alt=''
+  icon.src=fallback.get(u[0])
+  return
+ }
+ const icon=add(parent,'i','','unit-icon sprite')
+ icon.style.backgroundPosition=((tile%256)*100/255)+'% '+Math.floor(tile/256)*100+'%'
+ icon.style.color=colors[u[3]]
+ icon.dataset.badge=u[2].endsWith(' HQ')?'HQ':tech[u[4]]
+ icon.setAttribute('aria-hidden','true')
+}
+function search(){
+ const term=normalize($('query').value)
+ const results=$('results')
+ results.replaceChildren()
+ active=0
+ const rank=u=>normalize(u[1])===term||normalize(u[0])===term?0:normalize(u[1]).startsWith(term)?1:2
+ const matches=pool.filter(u=>!historyRows.includes(u)&&normalize([u[0],u[1],u[2],u[3],tech[u[4]],u[5]].join(' ')).includes(term)).sort((a,b)=>rank(a)-rank(b)||a[1].localeCompare(b[1]))
+ for(const u of matches){
+  const btn=add(results,'button','')
+  addIcon(btn,u)
+  add(btn,'div',u[1]+(u[1]===u[2]?'':' · '+u[2]))
+  add(btn,'span',tech[u[4]]+' '+u[3]+' · '+u[0])
+  btn.onclick=()=>guess(u)
+ }
+ if(!matches.length)add(results,'p','Нет доступных юнитов')
+ results.firstElementChild?.classList.add('selected')
+ results.scrollTop=0
+}
+$('query').oninput=search
+$('query').onfocus=search
+$('query').onkeydown=e=>{
+ const buttons=$('results').querySelectorAll('button')
+ if(e.key==='Escape')$('results').replaceChildren()
+ if(e.key==='Enter')buttons[active]?.click()
+ if(!buttons.length||!['ArrowDown','ArrowUp'].includes(e.key))return
+ e.preventDefault()
+ buttons[active].classList.remove('selected')
+ active=(active+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
+ buttons[active].classList.add('selected')
+ buttons[active].scrollIntoView({block:'nearest'})
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('results').replaceChildren()})
+$('next').onclick=()=>{
+ let r
+ do{r=crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(7,'0').toUpperCase()}
+ while(pool[hash(key.replace(code,r))%pool.length]===target)
+ navigate(r)
+}
+$('nom').onchange=$('hard').onchange=()=>navigate(code)
+$('day').onchange=()=>navigate($('day').value||date())
+$('give').onclick=()=>{if(confirm('Завершить раунд и открыть ответ?')){revealed=true;render()}}
+$('share').onclick=async()=>{
+ const url=location.href.split('#')[0]+(location.hash||'#r='+code)
+ try{await navigator.clipboard.writeText(url);$('share').textContent='Скопировано';setTimeout(()=>$('share').textContent='Ссылка на раунд',1600)}
+ catch{prompt('Ссылка на раунд',url)}
+}
+$('help').onclick=()=>document.querySelector('dialog').showModal()
+$('closeHelp').onclick=()=>document.querySelector('dialog').close()
+window.onhashchange=start
+start()
