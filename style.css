@@ -100,7 +100,7 @@ input:checked:before{background:#11210a;transform:translateX(15px)}
 #give:hover{color:white}
 button[hidden]{display:none}
 #board{border:1px solid var(--edge);background:#0d1724;border-radius:14px;padding:0 10px 10px}
-.grid{display:grid;grid-template-columns:1.75fr 1fr .85fr 1fr repeat(4,1fr) 1.65fr 1.4fr;gap:5px;font-size:14px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1.65fr 1fr .85fr 1.25fr repeat(4,1fr) 1.75fr 1.45fr;gap:5px;font-size:14px;font-variant-numeric:tabular-nums}
 .grid+.grid:not(:nth-child(2)){margin-top:6px}
 .grid div{display:grid;place-content:center;text-align:center;padding:11px 3px;background:#203044;border-radius:8px;overflow-wrap:anywhere;white-space:pre-line}
 .grid div:first-child{background:#16263b}
@@ -203,7 +203,7 @@ dialog::backdrop{background:#020811ce;backdrop-filter:blur(7px)}
  #quick span{font-size:12px;grid-column:1/-1}
  .bar{margin:20px 0 10px}
  .bar h2{font-size:18px;gap:6px}
- .grid{font-size:13px;gap:4px}
+ .grid{font-size:13px;gap:4px;hyphens:auto}
  .grid div:before{font-size:11px}
  .legend{font-size:12px;display:grid;grid-template-columns:auto auto;gap:9px}
  footer{margin-top:24px}

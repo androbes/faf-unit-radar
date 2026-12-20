@@ -1,8 +1,19 @@
 const $=id=>document.getElementById(id)
-const labels=['Юнит','Фракция','Уровень','Тип','Масса','Энергия','Здоровье','Время стройки','Способности','Тип атаки']
+const labels=['Юнит','Фракция','Уровень','Тип','Масса','Энергия','Здоровье','Время постройки','Способности','Тип атаки']
 const tech=['БК','T1','T2','T3','EXP']
 const date=()=>new Date().toISOString().slice(0,10)
 const fields=[1,3,4,5,6,7,8,9,10,11]
+const captions={
+ 'Земля':'Наземный юнит','Авиация':'Воздушный юнит','Флот':'Морской юнит',
+ 'На воздушной подушке':'Юнит на воздушной подушке','Постройка':'Здание',
+ 'Морская постройка':'Здание на воде','ПВО':'Огонь по воздуху','По флоту':'Огонь по флоту',
+ 'Перехват':'Защитный огонь','Экспериментальная':'Экспериментальное оружие',
+ 'Жертва':'Самопожертвование','Купол щита':'Защитный купол','Антиторпеды':'Защита от торпед',
+ 'Перевозка EXP':'Перевозка экспериментальных юнитов','Помехи':'Радиопомехи',
+ 'Транспорт':'Перевозка юнитов','Стратегическая ПРО':'Защита от ядерных ракет',
+ 'Тактическая ПРО':'Защита от тактических ракет','Утилизация':'Сбор ресурсов из обломков'
+}
+const caption=value=>captions[value]??value
 function hash(s){
  let h=2166136261
  for(const c of s) h=Math.imul(h^c.charCodeAt(0),16777619)
@@ -32,27 +43,27 @@ function start(){
 function updateGuide(){
  const list=$('columns')
  list.replaceChildren()
- const options=f=>[...new Set(pool.flatMap(u=>u[f]))].sort((a,b)=>a.localeCompare(b,'ru')).join(', ')
+ const options=f=>[...new Set(pool.flatMap(u=>u[f]).map(caption))].sort((a,b)=>a.localeCompare(b,'ru')).join(', ')
  const range=f=>{
   const values=pool.map(u=>u[f])
   return Math.min(...values).toLocaleString('ru')+'–'+Math.max(...values).toLocaleString('ru')
  }
  const notes=[
   'Название и изображение выбранного юнита.',
-  options(3)+'.',
-  'БК — командир, T1, T2, T3, EXP — экспериментальный. Жёлтый означает разницу в один уровень.',
+  [...new Set(pool.map(u=>factions[u[3]]+' ('+u[3]+')'))].join(', ')+'.',
+  'БК — командир. T1, T2 и T3 — уровни технологий. EXP — экспериментальный юнит. Жёлтый означает разницу в один уровень.',
   options(5)+'.',
-  'Стоимость в единицах массы. '+range(6)+'.',
-  'Затраты энергии на постройку. '+range(7)+'.',
-  'Базовые очки прочности без щитов. '+range(8)+'.',
-  'Время в секундах при мощности строительства 1. Для своей мощности раздели число на неё. '+range(9)+'.',
-  options(10)+'.',
-  options(11)+'.'
+  'Сколько массы нужно для постройки. '+range(6)+'.',
+  'Сколько энергии нужно для постройки. '+range(7)+'.',
+  'Запас здоровья без щита. '+range(8)+'.',
+  'Раздели число на мощность строителя, чтобы получить время в секундах. '+range(9)+'.',
+  'Что умеет юнит. '+options(10)+'.',
+  'Как юнит атакует или отражает атаки. '+options(11)+'.'
  ]
  labels.forEach((label,i)=>{
   const group=add(list,'div','')
   add(group,'dt',label)
-  add(group,'dd',notes[i]+(i>=8?' «Нет» — список пуст. Жёлтый означает совпадение части списка.':''))
+  add(group,'dd',notes[i]+(i>=8?' «Нет» означает, что у юнита нет таких свойств. Жёлтый означает совпадение части списка.':''))
  })
 }
 function navigate(r){
@@ -71,7 +82,7 @@ function summary(u){return tech[u[4]]+' '+u[12]+' · '+factions[u[3]]}
 function compareList(a,b){
  const shared=a.filter(item=>b.includes(item)).length
  const same=shared===a.length&&shared===b.length
- return {text:(a.join(' · ')||'Нет')+(same?' ✓':shared?' ≈':''),cls:same?'yes':shared?'near':''}
+ return {text:(a.map(caption).join(' · ')||'Нет')+(same?' ✓':shared?' ≈':''),cls:same?'yes':shared?'near':''}
 }
 function outcome(solved,celebrate){
  window.stopBurst?.()
@@ -80,7 +91,7 @@ function outcome(solved,celebrate){
  box.className=''
  box.hidden=!solved&&!revealed
  if(!solved){
-  if(revealed) add(box,'strong','Ответ — '+nameOf(target)+' · '+target[2])
+  if(revealed) add(box,'strong','Ответ — '+target[1]+' · '+summary(target))
   return
  }
  box.className=celebrate?'victory celebrate':'victory'
@@ -134,7 +145,7 @@ function render(celebrate=false){
     const match=i?a===b:u[0]===target[0]
     const near=num&&Math.abs(a-b)<=(f===4?1:b*.2)
     cls=match?'yes':near?'near':''
-    val=f===4?tech[a]:num?a.toLocaleString('ru'):a
+    val=f===4?tech[a]:num?a.toLocaleString('ru'):caption(a)
     val+=match?' ✓':num?a<b?' ↑':' ↓':''
    }
    const cell=add(row,'div',u&&!i?'':val,cls)
@@ -230,7 +241,7 @@ const searchIndex=new Map(units.map(u=>{
  const name=words(u[1]).join('')
  const tags=words(factionTags[u[3]]+' '+tierTags[u[4]])
  const aliases=roles.filter(([pattern])=>pattern.test(u[2])).map(([,terms])=>terms)
- const tokens=new Set([name,...tags,...words([u[1],u[2],u[5],u[12],...aliases,...u[10],...u[11]].join(' '))])
+ const tokens=new Set([name,...tags,...words([u[1],u[2],u[5],u[12],...[u[5],...u[10],...u[11]].map(caption),...aliases,...u[10],...u[11]].join(' '))])
  return [u,{name,tags,tokens,parts:[...tokens]}]
 }))
 // A single insertion, deletion, substitution or adjacent transposition.
@@ -254,6 +265,8 @@ function termRank(entry,term){
  return Infinity
 }
 function findUnits(query){
+ query=query.replace(/(наземный|воздушный|морской)\s+юнит(?![а-яё])/gi,(_,type)=>
+  ({наземный:'земля',воздушный:'авиация',морской:'флот'})[type.toLowerCase()])
  const terms=[...new Set(words(query.replace(/\b(?:tech|tier|t)\s*[- ]?([1-4])/gi,'t$1').replace(/т\s*([1-4])/gi,'т$1')))]
  const ranked=[]
  for(const u of pool){
