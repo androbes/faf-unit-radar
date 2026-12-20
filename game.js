@@ -3,7 +3,6 @@ const labels=['Юнит','Фракция','Уровень','Тип','Масса'
 const tech=['БК','T1','T2','T3','EXP']
 const date=()=>new Date().toISOString().slice(0,10)
 const fields=[1,3,4,5,6,7,8,9,10,11]
-const normalize=s=>s.toLowerCase().replace(/[^a-zа-я0-9]/g,'')
 function hash(s){
  let h=2166136261
  for(const c of s) h=Math.imul(h^c.charCodeAt(0),16777619)
@@ -169,13 +168,83 @@ function addIcon(parent,u){
  icon.dataset.badge=u[2].endsWith(' HQ')?'HQ':tech[u[4]]
  icon.setAttribute('aria-hidden','true')
 }
+const words=s=>s.toLowerCase().replace(/ё/g,'е').match(/[a-zа-я0-9]+/g)||[]
+const factionTags={
+ UEF:'uef офз уеф юеф',Cybran:'cybran cyb cybr кибран кибр киб',
+ Aeon:'aeon эон аеон',Seraphim:'seraphim sera seraph сера серы серафим сераф',
+ Nomads:'nomads nomad nom номады номад'
+}
+const tierTags=['acu бк','t1 т1','t2 т2','t3 т3','t4 т4 exp experimental эксп экспериментал']
+const factionTerms=new Set(Object.values(factionTags).flatMap(words))
+const tierTerms=new Set(tierTags.flatMap(words))
+const roles=[
+ [/Air Superiority Fighter/,'asf асф'],
+ [/Point Defense/,'pd пд турель'],
+ [/Anti-Air|\bAA\b/,'aa пво зенитка'],
+ [/Mass Extractor/,'mex мекс массэкстрактор'],
+ [/Mass Fabricator/,'fab massfab фаб'],
+ [/Power Generator/,'pgen pgn ген генератор'],
+ [/Engineer$/,'eng engi инж'],
+ [/Support Armored Command Unit/,'sacu scu саку'],
+ [/Armored Command Unit/,'командир'],
+ [/Tactical Missile Defense/,'tmd тмд'],
+ [/Strategic Missile Defense/,'smd antinuke антинюк'],
+ [/Strategic Missile Launcher/,'sml nuke нюк'],
+ [/Tactical Missile Launcher/,'tml тмл'],
+ [/Artillery/,'arty арт арта'],
+ [/Interceptor/,'int intie инт'],
+ [/Gunship/,'ганшип'],
+ [/Submarine/,'sub подлодка'],
+ [/Shield/,'щит шилд']
+]
+const roleTerms=new Set(roles.flatMap(([,terms])=>words(terms)))
+const searchIndex=new Map(units.map(u=>{
+ const name=words(u[1]).join(''),id=u[0].toLowerCase()
+ const tags=words(factionTags[u[3]]+' '+tierTags[u[4]])
+ const aliases=roles.filter(([pattern])=>pattern.test(u[2])).map(([,terms])=>terms)
+ const tokens=new Set([id,name,...tags,...words([u[1],u[2],u[5],u[12],...aliases,...u[10],...u[11]].join(' '))])
+ return [u,{name,id,tags,tokens,parts:[...tokens]}]
+}))
+// A single insertion, deletion, substitution or adjacent transposition.
+function oneTypo(a,b){
+ if(Math.abs(a.length-b.length)>1)return false
+ if(a.length>b.length)return oneTypo(b,a)
+ let i=0
+ while(i<a.length&&a[i]===b[i])i++
+ if(a.length!==b.length)return a.slice(i)===b.slice(i+1)
+ return a.slice(i+1)===b.slice(i+1)||
+  (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
+function termRank(entry,term){
+ if(factionTerms.has(term)||tierTerms.has(term))return entry.tags.includes(term)?0:Infinity
+ if(term===entry.id||term===entry.name)return 0
+ if(entry.tokens.has(term))return 1
+ if(roleTerms.has(term))return Infinity
+ if(entry.parts.some(s=>s.startsWith(term)))return 2
+ if(entry.parts.some(s=>s.includes(term)))return 3
+ if(term.length>=4&&!/\d/.test(term)&&entry.parts.some(s=>oneTypo(term,s)))return 6
+ return Infinity
+}
+function findUnits(query){
+ const terms=[...new Set(words(query.replace(/\b(?:tech|tier|t)\s*[- ]?([1-4])/gi,'t$1').replace(/т\s*([1-4])/gi,'т$1')))]
+ const ranked=[]
+ for(const u of pool){
+  if(historyRows.includes(u))continue
+  const entry=searchIndex.get(u)
+  let score=0
+  for(const term of terms){
+   score+=termRank(entry,term)
+   if(!Number.isFinite(score))break
+  }
+  if(Number.isFinite(score))ranked.push({u,score})
+ }
+ return ranked.sort((a,b)=>a.score-b.score||a.u[1].localeCompare(b.u[1])).map(item=>item.u)
+}
 function search(){
- const term=normalize($('query').value)
+ const matches=findUnits($('query').value)
  const results=$('results')
  results.replaceChildren()
  active=0
- const rank=u=>normalize(u[1])===term||normalize(u[0])===term?0:normalize(u[1]).startsWith(term)?1:2
- const matches=pool.filter(u=>!historyRows.includes(u)&&normalize([u[0],u[1],u[2],u[3],tech[u[4]],u[5],summary(u)].join(' ')).includes(term)).sort((a,b)=>rank(a)-rank(b)||a[1].localeCompare(b[1]))
  for(const u of matches){
   const btn=add(results,'button','')
   addIcon(btn,u)
