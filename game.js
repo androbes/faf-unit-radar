@@ -48,6 +48,7 @@ function compareList(a,b){
  return {text:(a.join(' · ')||'Нет')+(same?' ✓':shared?' ≈':''),cls:same?'yes':shared?'near':''}
 }
 function outcome(solved,celebrate){
+ window.stopBurst?.()
  const box=$('win')
  box.replaceChildren()
  box.className=''
@@ -59,6 +60,7 @@ function outcome(solved,celebrate){
  box.className=celebrate?'victory celebrate':'victory'
  const medal=add(box,'div','','medal')
  addIcon(medal,target)
+ if(celebrate) window.playBurst?.(medal)
  const copy=add(box,'div','','result-copy')
  add(copy,'small','ЦЕЛЬ ОПОЗНАНА')
  add(copy,'h2','Победа!')

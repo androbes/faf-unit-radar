@@ -120,3 +120,9 @@ header{height:64px}
  .medal .unit-icon{width:52px;height:52px}
  .result-copy small{letter-spacing:1px;font-size:11px}
 }
+#scanner,.sparks{position:absolute;inset:0;pointer-events:none}
+.radar.scanning{background:repeating-radial-gradient(circle,#98ef5d44 0 1px,transparent 1px 38px),repeating-conic-gradient(#93fc641c 0 .4deg,transparent .4deg 30deg)}
+#scanner{mix-blend-mode:screen;opacity:.38}
+.scanning i{filter:drop-shadow(0 0 5px #baff76)}
+.medal .sparks{inset:-56%;z-index:1;filter:drop-shadow(0 0 5px #ffd97e88)}
+@media(min-width:761px) and (max-width:1080px){.radar{right:0;opacity:.8;width:30%}}
