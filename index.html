@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unit Radar · Угадай юнита FAF</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <header><strong><b>◉</b> UNIT RADAR</strong><button id="help">?　Правила</button></header>
 <main>
 <section>
@@ -15,8 +15,8 @@
 <div id="win" role="status" hidden></div>
 <div class="row bar"><strong id="count"></strong><button id="give">Показать ответ</button></div>
 <div id="board"></div>
-<div class="row legend"><span>✓ Совпадение</span><em>≈ Близко</em><div>↑ У цели больше</div><div>↓ У цели меньше</div></div>
+<div class="row legend"><span>✓ Совпадение</span><em>≈ Близко или частично</em><div>↑ У цели больше</div><div>↓ У цели меньше</div></div>
 <footer><a href="https://unitdb.faforever.com/#/" target="_blank" rel="noopener">FAF UnitDB · 3841</a><div id="pool"></div></footer>
 </main>
-<dialog><h2>Как играть</h2><p>Введи английское название, тип или ID и выбери юнита из списка. Попытки не ограничены.</p><p>Зелёный означает совпадение. Жёлтый — число отличается от цели максимум на 20% или уровень отличается на один. Стрелка показывает, куда двигаться. БК — командир, EXP — экспериментальный юнит.</p><p>В сложном режиме две характеристики скрыты до конца игры. Смена режима или состава фракций открывает отдельный раунд.</p><p>У каждой даты своя загадка Unit Radar. Новый раунд создаёт случайную игру. По ссылке друзья получат ту же цель.</p><button class="primary" id="closeHelp">Понятно</button></dialog>
-<script src="data.js"></script><script src="icons.js"></script><script src="game.js"></script></html>
+<dialog><h2>Как играть</h2><p>Введи английское название, тип или ID и выбери юнита из списка. Попытки не ограничены.</p><p>Зелёный означает совпадение. Жёлтый — число отличается от цели максимум на 20% или уровень отличается на один. Для способностей и типов атаки жёлтый означает частичное совпадение, зелёный — одинаковые списки. «Нет» означает, что в UnitDB список пуст. Стрелка показывает, куда двигаться. БК — командир, EXP — экспериментальный юнит.</p><p>В сложном режиме две характеристики скрыты до конца игры. Смена режима или состава фракций открывает отдельный раунд.</p><p>У каждой даты своя загадка Unit Radar. Новый раунд создаёт случайную игру. По ссылке друзья получат ту же цель.</p><button class="primary" id="closeHelp">Понятно</button></dialog>
+<script src="data.js?v=2"></script><script src="icons.js"></script><script src="game.js?v=2"></script></html>

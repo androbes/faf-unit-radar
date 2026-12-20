@@ -1,8 +1,8 @@
 const $=id=>document.getElementById(id)
-const labels=['Юнит','Фракция','Уровень','Тип','Масса','Энергия','Здоровье','Время стройки']
+const labels=['Юнит','Фракция','Уровень','Тип','Масса','Энергия','Здоровье','Время стройки','Способности','Тип атаки']
 const tech=['БК','T1','T2','T3','EXP']
 const date=()=>new Date().toISOString().slice(0,10)
-const fields=[1,3,4,5,6,7,8,9]
+const fields=[1,3,4,5,6,7,8,9,10,11]
 const normalize=s=>s.toLowerCase().replace(/[^a-zа-я0-9]/g,'')
 function hash(s){
  let h=2166136261
@@ -40,21 +40,51 @@ function add(parent,tag,text,cls=''){
  return el
 }
 function nameOf(u){return u[1]+' · '+tech[u[4]]+' '+u[3]}
-function render(){
+const factions={UEF:'ОФЗ',Cybran:'Кибран',Aeon:'Эон',Seraphim:'Серафим',Nomads:'Номады'}
+function summary(u){return tech[u[4]]+' '+u[12]+' · '+factions[u[3]]}
+function compareList(a,b){
+ const shared=a.filter(item=>b.includes(item)).length
+ const same=shared===a.length&&shared===b.length
+ return {text:(a.join(' · ')||'Нет')+(same?' ✓':shared?' ≈':''),cls:same?'yes':shared?'near':''}
+}
+function outcome(solved,celebrate){
+ const box=$('win')
+ box.replaceChildren()
+ box.className=''
+ box.hidden=!solved&&!revealed
+ if(!solved){
+  if(revealed) add(box,'strong','Ответ — '+nameOf(target)+' · '+target[2]+' ('+target[0]+')')
+  return
+ }
+ box.className=celebrate?'victory celebrate':'victory'
+ const medal=add(box,'div','','medal')
+ addIcon(medal,target)
+ const copy=add(box,'div','','result-copy')
+ add(copy,'small','ЦЕЛЬ ОПОЗНАНА')
+ add(copy,'h2','Победа!')
+ add(copy,'strong',target[1]+' · '+target[0])
+ add(copy,'div',summary(target))
+ const score=add(box,'div','','score')
+ add(score,'strong',String(historyRows.length))
+ add(score,'div','Попытки')
+ add(box,'button','Ещё раунд','primary').onclick=()=>$('next').click()
+}
+function render(celebrate=false){
  const solved=historyRows.includes(target), done=solved||revealed
  try{localStorage.setItem(key,JSON.stringify({ids:historyRows.map(u=>u[0]),revealed}))}catch{}
  $('query').value=''
  $('results').replaceChildren()
  $('quick').replaceChildren()
- for(const u of pool.filter(u=>!historyRows.includes(u)&&u[1]!==u[2]).sort((a,b)=>hash(key+a[0])-hash(key+b[0])).slice(0,4)){
-  const btn=add($('quick'),'button',u[1])
+ for(const u of pool.filter(u=>!historyRows.includes(u)).sort((a,b)=>hash(key+a[0])-hash(key+b[0])).slice(0,4)){
+  const btn=add($('quick'),'button','')
+  add(btn,'strong',u[1])
+  add(btn,'span',summary(u))
   btn.title=nameOf(u)
   btn.onclick=()=>guess(u)
  }
  $('play').hidden=done
  $('give').hidden=done
- $('win').hidden=!done
- $('win').textContent=(solved?'Цель найдена! ':'Ответ — ')+nameOf(target)+' · '+target[2]+' ('+target[0]+')'
+ outcome(solved,celebrate)
  $('count').textContent='Попытки · '+historyRows.length
  const board=$('board')
  board.replaceChildren()
@@ -66,6 +96,11 @@ function render(){
    let val='?',cls='unknown'
    if(u&&(!i||done||!$('hard').checked||!hidden.includes(f))){
     const a=u[f],b=target[f],num=typeof a==='number'
+    if(Array.isArray(a)){
+     const result=compareList(a,b)
+     add(row,'div',result.text,result.cls).dataset.label=labels[i]
+     return
+    }
     const match=i?a===b:u[0]===target[0]
     const near=num&&Math.abs(a-b)<=(f===4?1:b*.2)
     cls=match?'yes':near?'near':''
@@ -85,7 +120,7 @@ function render(){
 function guess(u){
  if(!u||revealed||historyRows.includes(target)||historyRows.includes(u))return
  historyRows.unshift(u)
- render()
+ render(u===target)
 }
 const silhouettes={
  fighter:'M24 4L28 12L29 19L43 31V35L28 30L29 36L34 40H14L19 36L20 30L5 35V31L19 19L20 12Z',
@@ -138,7 +173,7 @@ function search(){
  results.replaceChildren()
  active=0
  const rank=u=>normalize(u[1])===term||normalize(u[0])===term?0:normalize(u[1]).startsWith(term)?1:2
- const matches=pool.filter(u=>!historyRows.includes(u)&&normalize([u[0],u[1],u[2],u[3],tech[u[4]],u[5]].join(' ')).includes(term)).sort((a,b)=>rank(a)-rank(b)||a[1].localeCompare(b[1]))
+ const matches=pool.filter(u=>!historyRows.includes(u)&&normalize([u[0],u[1],u[2],u[3],tech[u[4]],u[5],summary(u)].join(' ')).includes(term)).sort((a,b)=>rank(a)-rank(b)||a[1].localeCompare(b[1]))
  for(const u of matches){
   const btn=add(results,'button','')
   addIcon(btn,u)
