@@ -7,7 +7,7 @@
 <title>Unit Radar · Угадай юнита FAF</title>
 <link rel="preload" href="fonts/russo.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="sentinel.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -40,7 +40,7 @@
 </div>
 <div id="win" role="status" hidden></div>
 <details class="guide">
- <summary><svg width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Что означают колонки?</summary>
+ <summary>Что означают колонки?</summary>
  <p>В каждой ячейке показаны данные твоего юнита. ↑ У цели значение выше, ↓ ниже. Зелёный означает точное совпадение, жёлтый — близкое или частичное.</p>
  <dl id="columns"></dl>
 </details>
@@ -50,7 +50,17 @@
 </div>
 <div id="board"></div>
 <div class="row legend"><span>✓ Совпадение</span><em>≈ Близко или частично</em><div>↑ У цели больше</div><div>↓ У цели меньше</div></div>
-<footer><a href="https://unitdb.faforever.com/#/" target="_blank" rel="noopener">FAF UnitDB · 3841</a><a href="motion/credits.txt">Анимации · 游子Yu и Souvik Sur</a></footer>
+<div id="supportNotice" role="status"></div>
+<footer>
+<button id="support" type="button" aria-haspopup="dialog"><span aria-hidden="true">♥</span> Поддержать автора сайта</button>
+<a href="https://unitdb.faforever.com/#/" target="_blank" rel="noopener">FAF UnitDB · 3841</a><a href="motion/credits.txt">Анимации · 游子Yu и Souvik Sur</a></footer>
 </main>
 <dialog><h2>Как играть</h2><p>Введи название или несколько ключевых слов в любом порядке. Например, «t2 sera tank», «uef asf» или «т2 офз турель». Выбери юнита из сетки. Попытки не ограничены.</p><p>Зелёный означает совпадение. Жёлтый — число отличается от цели максимум на 20% или уровень отличается на один. Для способностей и типов атаки жёлтый означает частичное совпадение, зелёный — одинаковые списки. «Нет» означает, что у юнита нет свойств из игрового списка. Стрелка показывает, куда двигаться. БК — командир, EXP — экспериментальный юнит.</p><p>В сложном режиме две характеристики скрыты до конца игры. Смена режима или состава фракций открывает отдельный раунд.</p><p>У каждой даты своя загадка Unit Radar. Новый раунд создаёт случайную игру. По ссылке друзья получат ту же цель.</p><button class="primary" id="closeHelp">Понятно</button></dialog>
+<dialog id="supportDialog" aria-labelledby="supportTitle">
+ <h2 id="supportTitle">Поддержать автора</h2>
+ <p id="supportStatus" role="status"></p>
+ <button id="watchAd" class="primary" type="button" hidden>Посмотреть рекламу и открыть золотую тему на 24 часа</button>
+ <form method="dialog"><button>Вернуться к игре</button></form>
+</dialog>
+<script defer src="support.js?v=1"></script>
 <script src="data.js?v=6"></script><script src="icons.js"></script><script src="game.js?v=7"></script><script defer src="motion/lottie_light.min.js"></script><script defer src="motion/player.js"></script></body></html>
