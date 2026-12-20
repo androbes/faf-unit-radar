@@ -26,7 +26,34 @@ function start(){
  revealed=!!state?.revealed
  $('round').textContent=($('day').value?'ДЕНЬ / ':'РАУНД / ')+code
  $('pool').textContent=pool.length+' юнитов'
+ updateGuide()
  render()
+}
+function updateGuide(){
+ const list=$('columns')
+ list.replaceChildren()
+ const options=f=>[...new Set(pool.flatMap(u=>u[f]))].sort((a,b)=>a.localeCompare(b,'ru')).join(', ')
+ const range=f=>{
+  const values=pool.map(u=>u[f])
+  return Math.min(...values).toLocaleString('ru')+'–'+Math.max(...values).toLocaleString('ru')
+ }
+ const notes=[
+  'Название и изображение выбранного юнита.',
+  options(3)+'.',
+  'БК — командир, T1, T2, T3, EXP — экспериментальный. Жёлтый означает разницу в один уровень.',
+  options(5)+'.',
+  'Стоимость в единицах массы. '+range(6)+'.',
+  'Затраты энергии на постройку. '+range(7)+'.',
+  'Базовые очки прочности без щитов. '+range(8)+'.',
+  'Время в секундах при мощности строительства 1. Для своей мощности раздели число на неё. '+range(9)+'.',
+  options(10)+'.',
+  options(11)+'.'
+ ]
+ labels.forEach((label,i)=>{
+  const group=add(list,'div','')
+  add(group,'dt',label)
+  add(group,'dd',notes[i]+(i>=8?' «Нет» — список пуст. Жёлтый означает совпадение части списка.':''))
+ })
 }
 function navigate(r){
  location.hash='r='+r+($('nom').checked?'&n=1':'')+($('hard').checked?'&h=1':'')
@@ -53,7 +80,7 @@ function outcome(solved,celebrate){
  box.className=''
  box.hidden=!solved&&!revealed
  if(!solved){
-  if(revealed) add(box,'strong','Ответ — '+nameOf(target)+' · '+target[2]+' ('+target[0]+')')
+  if(revealed) add(box,'strong','Ответ — '+nameOf(target)+' · '+target[2])
   return
  }
  box.className=celebrate?'victory celebrate':'victory'
@@ -63,7 +90,7 @@ function outcome(solved,celebrate){
  const copy=add(box,'div','','result-copy')
  add(copy,'small','ЦЕЛЬ ОПОЗНАНА')
  add(copy,'h2','Победа!')
- add(copy,'strong',target[1]+' · '+target[0])
+ add(copy,'strong',target[1])
  add(copy,'div',summary(target))
  const score=add(box,'div','','score')
  add(score,'strong',String(historyRows.length))
@@ -80,13 +107,15 @@ function render(celebrate=false){
   const btn=add($('quick'),'button','')
   add(btn,'strong',u[1])
   add(btn,'span',summary(u))
+  addIcon(btn,u)
+  btn.style.color=colors[u[3]]||'#ff9f61'
   btn.title=nameOf(u)
   btn.onclick=()=>guess(u)
  }
  $('play').hidden=done
  $('give').hidden=done
  outcome(solved,celebrate)
- $('count').textContent='Попытки · '+historyRows.length
+ $('count').textContent=String(historyRows.length)
  const board=$('board')
  board.replaceChildren()
  const head=add(board,'div','','grid head')
@@ -107,7 +136,6 @@ function render(celebrate=false){
     cls=match?'yes':near?'near':''
     val=f===4?tech[a]:num?a.toLocaleString('ru'):a
     val+=match?' ✓':num?a<b?' ↑':' ↓':''
-    if(!i) val+='\n'+u[0]
    }
    const cell=add(row,'div',u&&!i?'':val,cls)
    cell.dataset.label=labels[i]
@@ -146,7 +174,7 @@ function picture(u){
  /Shield|Stealth/.test(type)?'shield':/Radar|Sonar|Omni/.test(type)?'radar':
  /Power|Energy/.test(type)?'energy':/Mass/.test(type)?'mine':
  /Missile|Launcher/.test(type)?'missile':/Artillery|Defense|Turret|Anti-Air/.test(type)?'artillery':
- domain==='Постройка'?'factory':/Bot|Command|Engineer/.test(type)?'bot':'tank'
+ domain.toLowerCase().includes('постройка')?'factory':/Bot|Command|Engineer/.test(type)?'bot':'tank'
  const color={UEF:'#73bcff',Cybran:'#ff8177',Aeon:'#91ed92',Seraphim:'#ffdc73',Nomads:'#ff9c54'}[u[3]]
  const bars=Array.from({length:u[4]||5},(_,i)=>'<rect x="'+(4+i*8)+'" y="43" width="6" height="2"/>').join('')
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="'+color+'"><rect width="48" height="48" rx="8" fill="#0b1016"/><path fill-rule="evenodd" d="'+silhouettes[kind]+'"/>'+bars+'</svg>'
@@ -199,11 +227,11 @@ const roles=[
 ]
 const roleTerms=new Set(roles.flatMap(([,terms])=>words(terms)))
 const searchIndex=new Map(units.map(u=>{
- const name=words(u[1]).join(''),id=u[0].toLowerCase()
+ const name=words(u[1]).join('')
  const tags=words(factionTags[u[3]]+' '+tierTags[u[4]])
  const aliases=roles.filter(([pattern])=>pattern.test(u[2])).map(([,terms])=>terms)
- const tokens=new Set([id,name,...tags,...words([u[1],u[2],u[5],u[12],...aliases,...u[10],...u[11]].join(' '))])
- return [u,{name,id,tags,tokens,parts:[...tokens]}]
+ const tokens=new Set([name,...tags,...words([u[1],u[2],u[5],u[12],...aliases,...u[10],...u[11]].join(' '))])
+ return [u,{name,tags,tokens,parts:[...tokens]}]
 }))
 // A single insertion, deletion, substitution or adjacent transposition.
 function oneTypo(a,b){
@@ -217,7 +245,7 @@ function oneTypo(a,b){
 }
 function termRank(entry,term){
  if(factionTerms.has(term)||tierTerms.has(term))return entry.tags.includes(term)?0:Infinity
- if(term===entry.id||term===entry.name)return 0
+ if(term===entry.name)return 0
  if(entry.tokens.has(term))return 1
  if(roleTerms.has(term))return Infinity
  if(entry.parts.some(s=>s.startsWith(term)))return 2
@@ -249,7 +277,7 @@ function search(){
   const btn=add(results,'button','')
   addIcon(btn,u)
   add(btn,'div',u[1]+(u[1]===u[2]?'':' · '+u[2]))
-  add(btn,'span',tech[u[4]]+' '+u[3]+' · '+u[0])
+  add(btn,'span',summary(u))
   btn.onclick=()=>guess(u)
  }
  if(!matches.length)add(results,'p','Нет доступных юнитов')
@@ -287,7 +315,7 @@ $('day').onchange=()=>navigate($('day').value||date())
 $('give').onclick=()=>{if(confirm('Завершить раунд и открыть ответ?')){revealed=true;render()}}
 $('share').onclick=async()=>{
  const url=location.href.split('#')[0]+(location.hash||'#r='+code)
- try{await navigator.clipboard.writeText(url);$('share').textContent='Скопировано';setTimeout(()=>$('share').textContent='Ссылка на раунд',1600)}
+ try{await navigator.clipboard.writeText(url);$('shareLabel').textContent='Скопировано';setTimeout(()=>$('shareLabel').textContent='Ссылка на раунд',1600)}
  catch{prompt('Ссылка на раунд',url)}
 }
 $('help').onclick=()=>document.querySelector('dialog').showModal()
