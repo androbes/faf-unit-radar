@@ -193,10 +193,16 @@ $('query').onkeydown=e=>{
  const buttons=$('results').querySelectorAll('button')
  if(e.key==='Escape')$('results').replaceChildren()
  if(e.key==='Enter')buttons[active]?.click()
- if(!buttons.length||!['ArrowDown','ArrowUp'].includes(e.key))return
+ if(!buttons.length||!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
+ if(e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return
+ const input=$('query')
+ if(e.key==='ArrowLeft'&&input.selectionEnd>0)return
+ if(e.key==='ArrowRight'&&input.selectionStart<input.value.length)return
+ const cols=Number(getComputedStyle($('results')).getPropertyValue('--columns'))
+ const delta={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:-1,ArrowRight:1}
  e.preventDefault()
  buttons[active].classList.remove('selected')
- active=(active+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
+ active=Math.max(0,Math.min(buttons.length-1,active+delta[e.key]))
  buttons[active].classList.add('selected')
  buttons[active].scrollIntoView({block:'nearest'})
 }
